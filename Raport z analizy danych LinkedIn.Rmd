@@ -71,3 +71,36 @@ dane <- dane %>%
 
 # 1. Wprowadzenie
 
+Osoba przeglądająca ogłoszenia o pracę na różnych portalach powinna być w stanie porównać oferty pracy między sobą, aby móc wybrać najbardziej atrakcyjną dla siebie oraz ocenić, czy spełnia wymagania danej firmy. 
+Tym samym powinna mieć dostęp do takich informacji jak wynagrodzenie, forma zatrudnienia, benefitach czy inne niezbędne aspekty. Niestety, ocena ta jest niekiedy utrudniona przez brak standaryzacji w ogłoszeniach o pracę, co może prowadzić do nieporozumień, mniejszej liczby aplikacji czy braku możliwości wyboru najlepszej oferty. 
+ 
+# 1.1. Cel projektu
+
+Za cel projektu postawiono analizę warunków, jakie są przedstawiane w ogłoszeniach o pracę, począwszy od wynagrodzenia, trybu pracy i innych benefitach, a skończywszy na odniesieniu tych aspektów do wielkości przedsiębiorstw. 
+
+Poniższa analiza będzie obejmować następujące aspekty:
+
+( opisać te rzeczy co chcemy ująć - pensja, wielkość przedsiębiorstwa, forma pracy i nie wiem czy coś jeszcze)
+
+# 1.2. Opis danych
+
+Zbiór danych użyty w projekcie zatytułowany "LinkedIn Job Postings (2023-2024)" został udostepniony na platformie Kaggle. Zawiera on ogłoszenia o pracę z serwisu LinkedIn, głównie z rynku amerykańskiego. 
+
+
+
+
+# 1.3. Uzasadnienie biznesowe
+
+Wyniki niniejszego raportu mogą być wykorzystane przez kilka grup odbiorców.
+
+Przede wszystkim taką grupą są kandydaci, którym pozwali to na lepsze zrozumienie rynku pracy, poszukiwanych cech wśród potencjalnych pracowników oraz umozliwi łatwiejsze porówywanie ofert pracy między sobą.
+
+Rezultat projektu może być też wykorzystywany przez działy HR - pozwoli to im nie tylko na porównanie własnej oferty pracy na innych dostępnych ofert na rynku, ale również na ocenę, jak forma zatrudnienia i inne benfity wpływają na liczbę aplikacji na dane stanowisko. Tym samym pozowli to na bycie na bieżąco z trendami dotyczącymi rynku pracy. 
+
+Wreszcie wnioski dokonane w projekcie mogą być pomocne dla małych przedsiębiorstw, gdyż umożliwiłoby to wskazanie obszarów, w których mają one szansę konkurować z dużymi korporacjami, a tym samym skuteczniej przyciągać kandydatów.  
+
+
+
+
+
+
