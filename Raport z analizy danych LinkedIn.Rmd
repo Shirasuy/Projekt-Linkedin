@@ -40,17 +40,21 @@ benefits_quantity <- benefits %>%
 # przekształcenie danych o benefitach w formę szeroką do badań jakościowych
 benefits <- benefits %>%
   select(-inferred) %>%
-  mutate(flag = 1) %>%
-  mutate(type = tolower(type)) %>%
-  mutate(type = gsub(" ", "_", type)) %>%
+  mutate(
+    flag = 1,
+    type = tolower(type),
+    type = gsub(" ", "_", type),
+    ) %>%
   pivot_wider(names_from = type, values_from = flag, values_fill = 0, names_prefix = "bf_")
 
 # przekształcenie danych o umiejętnościach w formę szeroką do badań jakościowych
 job_skills <- job_skills %>%
   left_join(skills, by = "skill_abr") %>%
-  mutate(flag = 1) %>%
-  mutate(skill_name = tolower(skill_name)) %>%
-  mutate(skill_name = gsub(c(" ", "/"), "_", skill_name)) %>%
+  mutate(
+    flag = 1,
+    skill_name = tolower(skill_name),
+    skill_name = gsub(c(" ", "/"), "_", skill_name),
+    ) %>%
   select(-skill_abr) %>%
   pivot_wider(names_from = skill_name, values_from = flag, values_fill = 0, names_prefix = "sk_")
 
