@@ -11,6 +11,7 @@ output:
 knitr::opts_chunk$set(cache = TRUE)
 
 library(tidyverse)
+library(tidyr)
 library(dplyr)
 library(validate)
 library(naniar)
@@ -25,15 +26,51 @@ job_industries <- read.csv("job_industries.csv")
 job_skills <- read.csv("job_skills.csv")
 skills <- read.csv("skills.csv")
 
-benefits <- benefits %>%
+benefits_quantity <- benefits %>%
   group_by(job_id) %>%
   summarise(liczba_benefitow = n_distinct(type))
+
+benefits <- benefits %>%
+  select(-inferred) %>%
+  mutate(flag = 1) %>%
+  mutate(type = tolower(type)) %>%
+  mutate(type = gsub(" ", "_", type)) %>%
+  pivot_wider(names_from = type, values_from = flag, values_fill = 0, names_prefix = "bf_")
+
+job_skills <- job_skills %>%
+  left_join(skills, by = "skill_abr") %>%
+  mutate(flag = 1) %>%
+  mutate(skill_name = tolower(skill_name)) %>%
+  mutate(skill_name = gsub(c(" ", "/"), "_", skill_name)) %>%
+  select(-skill_abr) %>%
+  pivot_wider(names_from = skill_name, values_from = flag, values_fill = 0, names_prefix = "sk_")
 
 employee_counts <- employee_counts %>%
   group_by(company_id) %>%
   filter(time_recorded == max(time_recorded)) %>%
   summarise(employee_count = max(employee_count),
             follower_count = max(follower_count))
+
+job_industries <- job_industries %>%
+  left_join(industries, by = "industry_id") %>%
+  group_by(job_id) %>%
+  summarise(industry_name = first(industry_name))
+
+dane <- postings %>%
+  left_join(employee_counts, by = "company_id") %>%
+  left_join(job_industries, by = "job_id") %>%
+  left_join(benefits_quantity, by = "job_id") %>%
+  replace_na(list(liczba_benefitow = 0)) %>%
+  left_join(benefits, by = "job_id") %>%
+  mutate(across(starts_with("bf_"), ~replace_na(.x, 0))) %>%
+  left_join(job_skills, by = "job_id") %>%
+  mutate(across(starts_with("sk_"), ~replace_na(.x, 0))) %>%
+  select(-c(original_listed_time, job_posting_url, application_url, application_type,
+            expiry, closed_time, listed_time, posting_domain, zip_code, fips,
+            work_type, compensation_type, currency))
+
+nrow(dane) == nrow(postings)
+
 
 ```
 
@@ -66,9 +103,14 @@ miss_var_summary(dane)
 
 
 dane <- dane %>%
-  replace_na(list(remote_allowed = 0))
+  str() %>%
+  replace_na(list(remote_allowed = 0)) %>%
+  mutate(as.logical(c(remote_allowed, sponsored, )))
+  mutate(across(starts_with(c("bf_", "sk_")), ~as.logical(.x)))
 # zakładamy że brak informacji o tym, czy praca jest zdalna oznacza, że nie jest zdalna
 # rozpisz, że to jest raczej benefit i jak jakaś firma oferuje taką możliwość to raczej się tym chwali czy coś
+  
+
 ```
 
 # 1. Wprowadzenie
