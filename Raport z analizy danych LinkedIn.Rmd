@@ -15,6 +15,12 @@ library(tidyr)
 library(dplyr)
 library(validate)
 library(naniar)
+library(ggplot2)
+library(stringr)
+library(forcats)
+library(tibble)
+library(readr)
+library(purrr)
 ```
 
 ```{r wczytywanie i łączenie danych, include=FALSE, warning=FALSE}
@@ -102,17 +108,16 @@ summary(cf)
 dane <- dane %>%
   distinct(job_id, .keep_all = TRUE) %>%
   mutate(expected = case_when(
-    pay_period == "HOURLY" ~ mean(max_salary, min_salary) * 2080,
-    pay_period == "BIWEEKLY" ~ mean(max_salary, min_salary) * 26,
-    pay_period == "WEEKLY" ~ mean(max_salary, min_salary) * 52,
-    pay_period == "MONTHLY" ~ mean(max_salary, min_salary) * 12,
-    pay_period == "YEARLY" ~ mean(max_salary, min_salary),
+    pay_period == "HOURLY" ~ (max_salary + min_salary) / 2 * 2080,
+    pay_period == "BIWEEKLY" ~ (max_salary + min_salary) / 2 * 26,
+    pay_period == "WEEKLY" ~ (max_salary + min_salary) / 2 * 52,
+    pay_period == "MONTHLY" ~ (max_salary + min_salary) / 2 * 12,
+    pay_period == "YEARLY" ~ (max_salary + min_salary) / 2,
     TRUE ~ NA_real_),
-  normalized_salary = ifelse(
-    !is.na(expected) & normalized_salary - expected == 0, expected,normalized_salary)) %>%
+    normalized_salary = ifelse(
+    !is.na(expected) & normalized_salary - expected == 0, expected, NA)) %>%
   select(-expected) %>%
   
-
 
 
 dane <- dane %>%
@@ -120,9 +125,7 @@ dane <- dane %>%
   replace_na(list(remote_allowed = 0)) %>%
   mutate(as.logical(c(remote_allowed, sponsored, )))
   mutate(across(starts_with(c("bf_", "sk_")), ~as.logical(.x)))
-# zakładamy że brak informacji o tym, czy praca jest zdalna oznacza, że nie jest zdalna
-# rozpisz, że to jest raczej benefit i jak jakaś firma oferuje taką możliwość to raczej się tym chwali czy coś
-  
+
 
 ```
 
@@ -143,7 +146,7 @@ Analiza będzie obejmować następujące obszary:
 
 # 1.2. Opis danych
 
-Zbiór danych użyty w projekcie zatytułowany "LinkedIn Job Postings (2023-2024)" został udostepniony na platformie Kaggle. Zawiera on ogłoszenia o pracę z serwisu LinkedIn, głównie z rynku amerykańskiego. Zbiór obejmujre `r format(nrow(postings), big.mark = " ")` ogłoszeń o pracę. 
+Zbiór danych użyty w projekcie zatytułowany "LinkedIn Job Postings (2023-2024)" został udostepniony na platformie Kaggle. Zawiera on ogłoszenia o pracę z serwisu LinkedIn, głównie z rynku amerykańskiego. Zbiór obejmuje `r format(nrow(postings), big.mark = " ")` ogłoszeń o pracę. 
 
 W celu wzbogacenia analiz, oprócz głównego zbioru danych (tabela postings) w projekcie wykorzystano  dodatkowe zbiory danych, które zawierają informacje o benefitach, liczbie pracowników w firmie, branżach oraz wymaganych umiejętnościach. 
 
