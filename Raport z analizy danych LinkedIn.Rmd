@@ -67,7 +67,7 @@ dane <- postings %>%
   mutate(across(starts_with("sk_"), ~replace_na(.x, 0))) %>%
   select(-c(original_listed_time, job_posting_url, application_url, application_type,
             expiry, closed_time, listed_time, posting_domain, zip_code, fips,
-            work_type, compensation_type, currency))
+            work_type, compensation_type))
 
 nrow(dane) == nrow(postings)
 
@@ -78,7 +78,6 @@ nrow(dane) == nrow(postings)
 warunki <- validator(
   max_min_wypłaty =
     max_salary >= min_salary & min_salary >= 0,
-
   standaryzacja_wypłaty =
     (pay_period == "HOURLY" &
        abs(normalized_salary - ((max_salary + min_salary) / 2 * 2080)) < 0.01) |
@@ -90,7 +89,7 @@ warunki <- validator(
        abs(normalized_salary - ((max_salary + min_salary) / 2 * 12)) < 0.01) |
     (pay_period == "YEARLY" &
        abs(normalized_salary - ((max_salary + min_salary) / 2)) < 0.01) |
-    max_salary == 0 | min_salary == 0 | normalized_salary == 0,
+    med_salary == 0,
   wyświetlenia = views >= 0,
   zgłoszenia = applies >= 0,
   pracownicy = employee_count >= 0,
@@ -99,7 +98,21 @@ warunki <- validator(
 
 cf <- confront(dane, warunki)
 summary(cf)
-miss_var_summary(dane)
+
+dane <- dane %>%
+  distinct(job_id, .keep_all = TRUE) %>%
+  mutate(expected = case_when(
+    pay_period == "HOURLY" ~ mean(max_salary, min_salary) * 2080,
+    pay_period == "BIWEEKLY" ~ mean(max_salary, min_salary) * 26,
+    pay_period == "WEEKLY" ~ mean(max_salary, min_salary) * 52,
+    pay_period == "MONTHLY" ~ mean(max_salary, min_salary) * 12,
+    pay_period == "YEARLY" ~ mean(max_salary, min_salary),
+    TRUE ~ NA_real_),
+  normalized_salary = ifelse(
+    !is.na(expected) & normalized_salary - expected == 0, expected,normalized_salary)) %>%
+  select(-expected) %>%
+  
+
 
 
 dane <- dane %>%
