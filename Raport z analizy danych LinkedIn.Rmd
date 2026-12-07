@@ -133,17 +133,19 @@ Tym samym powinna mieć dostęp do takich informacji jak wynagrodzenie, forma za
  
 # 1.1. Cel projektu
 
-Za cel projektu postawiono analizę warunków, jakie są przedstawiane w ogłoszeniach o pracę, począwszy od wynagrodzenia, trybu pracy i innych benefitach, a skończywszy na odniesieniu tych aspektów do wielkości przedsiębiorstw. 
+Celem projektu jest analiza pakietu warunków, jakie widnieją w ogłoszeniach o pracę. Obejmują one wynagrodzenie, pracę zdalną i benefity. Dodatkowo postanowiono porównać warunki pracy w przedsiębiorstwach różnej wielkości. 
+Analiza będzie obejmować następujące obszary:
 
-Poniższa analiza będzie obejmować następujące aspekty:
-
-( opisać te rzeczy co chcemy ująć - pensja, wielkość przedsiębiorstwa, forma pracy i nie wiem czy coś jeszcze)
+1. Brak jawności pensji - czynniki, które wpływają na wysokość pensji oraz, czy jest ono podawane w ogłoszeniu
+2. Praca zdalna - związek pomiędzy pracą zdalną a wysokością wynagrodzenia oraz liczbą aplikacji na dane stanowisko
+3. Benefity a wynagrodzenie - związek między liczbą i rodzajem benefitów a wysokością pensji
+4. Korporacja czy mniejsza firma - charakterystyczne warunki pracy dla przedsiębiorstwa różnej wielkości
 
 # 1.2. Opis danych
 
-Zbiór danych użyty w projekcie zatytułowany "LinkedIn Job Postings (2023-2024)" został udostepniony na platformie Kaggle. Zawiera on ogłoszenia o pracę z serwisu LinkedIn, głównie z rynku amerykańskiego. 
+Zbiór danych użyty w projekcie zatytułowany "LinkedIn Job Postings (2023-2024)" został udostepniony na platformie Kaggle. Zawiera on ogłoszenia o pracę z serwisu LinkedIn, głównie z rynku amerykańskiego. Zbiór obejmujre `r format(nrow(postings), big.mark = " ")` ogłoszeń o pracę. 
 
-
+W celu wzbogacenia analiz, oprócz głównego zbioru danych (tabela postings) w projekcie wykorzystano  dodatkowe zbiory danych, które zawierają informacje o benefitach, liczbie pracowników w firmie, branżach oraz wymaganych umiejętnościach. 
 
 
 # 1.3. Uzasadnienie biznesowe
@@ -157,7 +159,14 @@ Rezultat projektu może być też wykorzystywany przez działy HR - pozwoli to i
 Wreszcie wnioski dokonane w projekcie mogą być pomocne dla małych przedsiębiorstw, gdyż umożliwiłoby to wskazanie obszarów, w których mają one szansę konkurować z dużymi korporacjami, a tym samym skuteczniej przyciągać kandydatów.  
 
 
+# 1.4. Pytania badawcze i hipotezy
 
+W projekcie postawiono następujące pytania oraz hipotezy badawcze, adekwatne do analizowanych obszarów:
 
-
+| Obszar | Pytanie badawcze | Hipoteza badawcza |
+|--------|-----------------|------------------|
+| Wynagrodzenie | Jakie oferty w głównej mierze nie podają pensji? | 
+| Tryb pracy | Czy praca zdalna wpływa na wysokość wynagrodzenia, oferowane benefity oraz liczbę aplikacji na dane stanowisko? |
+| Benefity | Czy liczba i rodzaj benefitów wpływa na wysokość wynagrodzenia? |
+|Wielkość przedsiębiorstwa | Czym różnią warunkami pracy oferowane przez korporacje a mniejsze firmy? | 
 
