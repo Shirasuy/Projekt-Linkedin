@@ -25,14 +25,16 @@ job_industries <- read.csv("job_industries.csv")
 job_skills <- read.csv("job_skills.csv")
 skills <- read.csv("skills.csv")
 
-dane <- postings %>%
-  left_join(benefits, by = "job_id") %>%
-  left_join(employee_counts, by = "company_id") %>%
-  left_join(job_industries, by = "job_id") %>%
-  left_join(industries, by = "industry_id") %>%
-  left_join(job_skills, by = "job_id") %>%
-  inner_join(skills, by = "skill_abr") %>%
-  select(-c(original_listed_time, job_posting_url, application_url, application_type, expiry, closed_time, listed_time, posting_domain, zip_code, fips, inferred, currency, work_type, compensation_type, time_recorded, med_salary))
+benefits <- benefits %>%
+  group_by(job_id) %>%
+  summarise(liczba_benefitow = n_distinct(type))
+
+employee_counts <- employee_counts %>%
+  group_by(company_id) %>%
+  filter(time_recorded == max(time_recorded)) %>%
+  summarise(employee_count = max(employee_count),
+            follower_count = max(follower_count))
+
 ```
 
 ``` {r czyszczenie danych}
