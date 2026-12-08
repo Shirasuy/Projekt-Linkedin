@@ -41,20 +41,25 @@ benefits_quantity <- benefits %>%
 benefits <- benefits %>%
   select(-inferred) %>%
   mutate(
-    flag = 1,
-    type = tolower(type),
-    type = gsub(" ", "_", type),
-    ) %>%
-  pivot_wider(names_from = type, values_from = flag, values_fill = 0, names_prefix = "bf_")
+        flag = 1,
+        type = tolower(type),
+        type = gsub(" ", "_", type)
+        ) %>%
+  pivot_wider(
+              names_from = type,
+              values_from = flag,
+              values_fill = 0,
+              names_prefix = "bf_"
+              )
 
 # przekształcenie danych o umiejętnościach w formę szeroką do badań jakościowych
 job_skills <- job_skills %>%
   left_join(skills, by = "skill_abr") %>%
   mutate(
-    flag = 1,
-    skill_name = tolower(skill_name),
-    skill_name = gsub(c(" ", "/"), "_", skill_name),
-    ) %>%
+        flag = 1,
+        skill_name = tolower(skill_name),
+        skill_name = gsub(c(" ", "/"), "_", skill_name)
+        ) %>%
   select(-skill_abr) %>%
   pivot_wider(names_from = skill_name, values_from = flag, values_fill = 0, names_prefix = "sk_")
 
@@ -65,17 +70,18 @@ employee_counts <- employee_counts %>%
   summarise(employee_count = max(employee_count),
             follower_count = max(follower_count))
 
-# przekształcenie danych o branżach w formę szeroką do badań jakościowych
+# wypisanie wszystkich industry_name dla każdego ogłoszenia w postaci osobnych kolumn dla każdej branży
 job_industries <- job_industries %>%
   left_join(industries, by = "industry_id") %>%
-  mutate(
-        flag = 1,
-        industry_name = tolower(industry_name),
-        industry_name = gsub(" ", "_", industry_name),
-        industry_name = gsub(",", "", industry_name)
-         ) %>%
   select(-industry_id) %>%
-  pivot_wider(names_from = industry_name, values_from = flag, values_fill = 0, names_prefix = "ind_")
+  group_by(job_id) %>%
+  mutate(industry_nr = row_number()) %>%
+  ungroup() %>%
+  pivot_wider(
+              names_from = industry_nr,
+              values_from = industry_name,
+              names_prefix = "industry_name_"
+              )
 
 # łączenie wszystkich danych w jeden zbiór
 dane <- postings %>%
@@ -83,11 +89,7 @@ dane <- postings %>%
   left_join(benefits_quantity, by = "job_id") %>%
   left_join(benefits, by = "job_id") %>%
   left_join(job_skills, by = "job_id") %>%
-  left_join(job_industries, by = "job_id") %>%
-  # usunięcie zmiennych, które nie są potrzebne do dalszej analizy
-  select(-c(original_listed_time, job_posting_url, application_url, application_type,
-            expiry, closed_time, listed_time, posting_domain, zip_code, fips,
-            work_type, compensation_type, currency))
+  left_join(job_industries, by = "job_id")
 
 # test, czy nie przybyło obsweracji po złączeniu
 nrow(dane) == nrow(postings)
@@ -97,44 +99,72 @@ nrow(dane) == nrow(postings)
 ``` {r czyszczenie danych}
 
 dane <- dane %>%
+  # usunięcie zdublowanych job_id
   distinct(job_id, .keep_all = TRUE) %>%
-  replace_na(list(remote_allowed = 0)) %>%
-  replace_na(list(liczba_benefitow = 0)) %>%
-  replace_na(list(formatted_experiance_level = " ")) %>%
-  mutate(wielkosc_firmy = cut(employee_count,
-                         breaks = c(0, 50, 250, 1000, 10000, Inf),
-                         labels = c(),
-                         include.lowest = TRUE)
-           .after = "employee_count") %>%
+  # zamiana NA na konkretne wartości
+  replace_na(list(c(
+                    remote_allowed = 0,
+                    liczba_benefitow = 0
+                    ))) %>%
+  # zmiana pustych wartości na NA
+  replace_with_na(list(formatted_experiance_level = "")) %>%
+  # podział liczby pracowników na przedziały kategoryczne
+  mutate(wielkosc_firmy = cut(
+                              employee_count,
+                              breaks = c(0, 50, 250, 1000, 10000, Inf),
+                              labels = c("Mikro", "Małe", "Średnie", "Duże", "Bardzo duże"),
+                              include.lowest = TRUE
+                              ),
+          .after = "employee_count") %>%
   mutate(
-    views = ifelse(views >= 0, views, NA),
-    applies = ifelse(applies >= 0, applies, NA),
-    employee_count = ifelse(employee_count >= 0, employee_count, NA),
-    follower_count = ifelse(follower_count >= 0, follower_count, NA),
-    min_salary = ifelse(min_salary > 0, min_salary, NA),
-    med_salary = ifelse(med_salary > min_salary, med_salary, NA),
-    max_salary = ifelse(max_salary > med_salary, max_salary, NA),
-    expected = case_when(
-      pay_period == "HOURLY" ~ (max_salary + min_salary) / 2 * 2080,
-      pay_period == "BIWEEKLY" ~ (max_salary + min_salary) / 2 * 26,
-      pay_period == "WEEKLY" ~ (max_salary + min_salary) / 2 * 52,
-      pay_period == "MONTHLY" ~ (max_salary + min_salary) / 2 * 12,
-      pay_period == "YEARLY" ~ (max_salary + min_salary) / 2,
-      TRUE ~ NA),
-      normalized_salary = ifelse(
-      !is.na(expected) & normalized_salary - expected == 0, expected, NA), 
-    across(starts_with("bf_"), ~replace_na(.x, 0)),
-    across(starts_with("sk_"), ~replace_na(.x, 0)),
-    as.factor(formatted_experiance_level, 
+        # testowanie czy wartości przyjmują liczby nieujemne
+        views = ifelse(views >= 0, views, NA),
+        applies = ifelse(applies >= 0, applies, NA),
+        employee_count = ifelse(employee_count >= 0, employee_count, NA),
+        follower_count = ifelse(follower_count >= 0, follower_count, NA),
+        # testowanie zależności logicznych między min, med i max salary
+        min_salary = ifelse(min_salary > 0, min_salary, NA),
+        med_salary = ifelse(med_salary > min_salary, med_salary, NA),
+        max_salary = ifelse(max_salary > med_salary, max_salary, NA),
+        # testowanie czy ustandaryzowana pensja jest policzona prawidłowo
+        expected = case_when(
+                            pay_period == "HOURLY" ~ (max_salary + min_salary) / 2 * 2080,
+                            pay_period == "BIWEEKLY" ~ (max_salary + min_salary) / 2 * 26,
+                            pay_period == "WEEKLY" ~ (max_salary + min_salary) / 2 * 52,
+                            pay_period == "MONTHLY" ~ (max_salary + min_salary) / 2 * 12,
+                            pay_period == "YEARLY" ~ (max_salary + min_salary) / 2,
+                            TRUE ~ NA
+                            ),
+        normalized_salary = ifelse(!is.na(expected) & normalized_salary - expected == 0, expected, NA), 
+        # zmiana zmiennych na zmienne logiczne
+        as.logical(c(remote_allowed, sponsored)),
+        across(starts_with(c("bf_", "sk_")), ~as.logical(.x))
+        # zmiana NA na 0 dla zmiennych logicznych
+        across(starts_with("bf_"), ~replace_na(.x, 0)),
+        across(starts_with("sk_"), ~replace_na(.x, 0)),
+        # zmiana zmiennej na zmienną kategoryczną
+        as.factor(formatted_experiance_level, 
                   levels = c("Entry level", 
                              "Associate", 
                              "Mid-Senior level", 
                              "Director", 
-                             "Executive")),
-    as.logical(c(remote_allowed, sponsored)),
-    across(starts_with(c("bf_", "sk_", "ind_")), ~as.logical(.x))
-  ) %>%
-  select(-expected) %>%
+                             "Executive"
+                             )
+                  ),
+        
+        ) %>%
+  # usuwanie zmiennych niepotrzebnych w dalszej części analizy
+  select(-c(
+            original_listed_time, job_posting_url,
+            application_url, application_type,
+            expiry, closed_time, listed_time,
+            posting_domain, zip_code, fips,
+            work_type, compensation_type,
+            currency, expected, min_salary,
+            med_salary, max_salary
+            )
+         )
+
 
 ```
 
