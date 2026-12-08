@@ -5,3 +5,5 @@
 .Renviron
 .csv
 .RDataTmp
+.RDataTmp1
+.RDataTmp2
