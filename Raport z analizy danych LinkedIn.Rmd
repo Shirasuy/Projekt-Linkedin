@@ -101,11 +101,15 @@ nrow(dane) == nrow(postings)
 dane <- dane %>%
   # usunięcie zdublowanych job_id
   distinct(job_id, .keep_all = TRUE) %>%
+  # usunięcie ogłoszeń, których pensja podana jest innej walucie niż USD
+  filter(currency == "USD" | currency == "") %>%
   # zamiana NA na konkretne wartości
-  replace_na(list(c(
-                    remote_allowed = 0,
-                    liczba_benefitow = 0
-                    ))) %>%
+  replace_na(list(
+                  remote_allowed = 0,
+                  sponsored = 0,
+                  liczba_benefitow = 0
+                  )
+             ) %>%
   # zmiana pustych wartości na NA
   replace_with_na(list(formatted_experiance_level = "")) %>%
   # podział liczby pracowników na przedziały kategoryczne
@@ -123,9 +127,8 @@ dane <- dane %>%
         employee_count = ifelse(employee_count >= 0, employee_count, NA),
         follower_count = ifelse(follower_count >= 0, follower_count, NA),
         # testowanie zależności logicznych między min, med i max salary
-        min_salary = ifelse(min_salary > 0, min_salary, NA),
-        med_salary = ifelse(med_salary > min_salary, med_salary, NA),
-        max_salary = ifelse(max_salary > med_salary, max_salary, NA),
+        min_salary = ifelse(min_salary >= 0, min_salary, NA),
+        max_salary = ifelse(max_salary >= min_salary, max_salary, NA),
         # testowanie czy ustandaryzowana pensja jest policzona prawidłowo
         expected = case_when(
                             pay_period == "HOURLY" ~ (max_salary + min_salary) / 2 * 2080,
@@ -133,25 +136,37 @@ dane <- dane %>%
                             pay_period == "WEEKLY" ~ (max_salary + min_salary) / 2 * 52,
                             pay_period == "MONTHLY" ~ (max_salary + min_salary) / 2 * 12,
                             pay_period == "YEARLY" ~ (max_salary + min_salary) / 2,
-                            TRUE ~ NA
+                            TRUE ~ NA_real_
                             ),
-        normalized_salary = ifelse(!is.na(expected) & normalized_salary - expected == 0, expected, NA), 
+        normalized_salary = ifelse(
+                                  !is.na(expected)
+                                  & normalized_salary - expected == 0,
+                                  expected,
+                                  NA_real_
+                                  ),
+        # zamiana wartości skrajnych w normalized_salary na NA
+        normalized_salary = ifelse(
+                                  normalized_salary < 15000
+                                  | normalized_salary > 1000000,
+                                  NA_real_,
+                                  normalized_salary
+                                  ),
         # zmiana zmiennych na zmienne logiczne
-        as.logical(c(remote_allowed, sponsored)),
-        across(starts_with(c("bf_", "sk_")), ~as.logical(.x))
+        remote_allowed = as.logical(remote_allowed),
+        sponsored = as.logical(sponsored),
+        across(starts_with(c("bf_", "sk_")), ~as.logical(.x)),
         # zmiana NA na 0 dla zmiennych logicznych
         across(starts_with("bf_"), ~replace_na(.x, 0)),
         across(starts_with("sk_"), ~replace_na(.x, 0)),
         # zmiana zmiennej na zmienną kategoryczną
-        as.factor(formatted_experiance_level, 
-                  levels = c("Entry level", 
-                             "Associate", 
-                             "Mid-Senior level", 
-                             "Director", 
-                             "Executive"
-                             )
-                  ),
-        
+        formatted_experience_level = factor(formatted_experience_level, 
+                                            levels = c("Entry level", 
+                                                      "Associate", 
+                                                       "Mid-Senior level", 
+                                                       "Director", 
+                                                       "Executive"
+                                                       )
+                                            ),
         ) %>%
   # usuwanie zmiennych niepotrzebnych w dalszej części analizy
   select(-c(
@@ -164,7 +179,6 @@ dane <- dane %>%
             med_salary, max_salary
             )
          )
-
 
 ```
 
