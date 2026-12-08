@@ -94,6 +94,16 @@ dane <- postings %>%
 # test, czy nie przybyło obsweracji po złączeniu
 nrow(dane) == nrow(postings)
 
+rm(
+  benefits,
+  benefits_quantity,
+  employee_counts,
+  industries,
+  job_industries,
+  job_skills,
+  postings,
+  skills
+  )
 ```
 
 ``` {r czyszczenie danych}
@@ -179,7 +189,6 @@ dane <- dane %>%
             med_salary, max_salary
             )
          )
-
 ```
 
 # 1. Wprowadzenie
