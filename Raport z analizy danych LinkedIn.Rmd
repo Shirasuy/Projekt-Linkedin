@@ -11,9 +11,16 @@ output:
 knitr::opts_chunk$set(cache = TRUE)
 
 library(tidyverse)
+library(tidyr)
 library(dplyr)
 library(validate)
 library(naniar)
+library(ggplot2)
+library(stringr)
+library(forcats)
+library(tibble)
+library(readr)
+library(purrr)
 ```
 
 ```{r wczytywanie i łączenie danych, include=FALSE, warning=FALSE}
@@ -25,49 +32,206 @@ job_industries <- read.csv("job_industries.csv")
 job_skills <- read.csv("job_skills.csv")
 skills <- read.csv("skills.csv")
 
-dane <- postings %>%
-  left_join(benefits, by = "job_id") %>%
-  left_join(employee_counts, by = "company_id") %>%
-  left_join(job_industries, by = "job_id") %>%
+# zsumowanie liczby benefitów dla każdego ogłoszenia o pracę
+benefits_quantity <- benefits %>%
+  group_by(job_id) %>%
+  summarise(liczba_benefitow = n_distinct(type))
+
+# przekształcenie danych o benefitach w formę szeroką do badań jakościowych
+benefits <- benefits %>%
+  select(-inferred) %>%
+  mutate(
+        flag = 1,
+        type = tolower(type),
+        type = gsub(" ", "_", type)
+        ) %>%
+  pivot_wider(
+              names_from = type,
+              values_from = flag,
+              values_fill = 0,
+              names_prefix = "bf_"
+              )
+
+# przekształcenie danych o umiejętnościach w formę szeroką do badań jakościowych
+job_skills <- job_skills %>%
+  left_join(skills, by = "skill_abr") %>%
+  mutate(
+        flag = 1,
+        skill_name = tolower(skill_name),
+        skill_name = gsub(c(" ", "/"), "_", skill_name)
+        ) %>%
+  select(-skill_abr) %>%
+  pivot_wider(names_from = skill_name, values_from = flag, values_fill = 0, names_prefix = "sk_")
+
+# uwzględnienie tylko najnowszych danych o liczbie pracowników i obserwatorów dla każdej firmy
+employee_counts <- employee_counts %>%
+  group_by(company_id) %>%
+  filter(time_recorded == max(time_recorded)) %>%
+  summarise(employee_count = max(employee_count),
+            follower_count = max(follower_count))
+
+# wypisanie wszystkich industry_name dla każdego ogłoszenia w postaci osobnych kolumn dla każdej branży
+job_industries <- job_industries %>%
   left_join(industries, by = "industry_id") %>%
+  select(-industry_id) %>%
+  group_by(job_id) %>%
+  mutate(industry_nr = row_number()) %>%
+  ungroup() %>%
+  pivot_wider(
+              names_from = industry_nr,
+              values_from = industry_name,
+              names_prefix = "industry_name_"
+              )
+
+# łączenie wszystkich danych w jeden zbiór
+dane <- postings %>%
+  left_join(employee_counts, by = "company_id") %>%
+  left_join(benefits_quantity, by = "job_id") %>%
+  left_join(benefits, by = "job_id") %>%
   left_join(job_skills, by = "job_id") %>%
-  inner_join(skills, by = "skill_abr") %>%
-  select(-c(original_listed_time, job_posting_url, application_url, application_type, expiry, closed_time, listed_time, posting_domain, zip_code, fips, inferred, currency, work_type, compensation_type, time_recorded, med_salary))
+  left_join(job_industries, by = "job_id")
+
+# test, czy nie przybyło obsweracji po złączeniu
+nrow(dane) == nrow(postings)
+
+rm(
+  benefits,
+  benefits_quantity,
+  employee_counts,
+  industries,
+  job_industries,
+  job_skills,
+  postings,
+  skills
+  )
 ```
 
 ``` {r czyszczenie danych}
-warunki <- validator(
-  max_min_wypłaty =
-    max_salary >= min_salary & min_salary >= 0,
-
-  standaryzacja_wypłaty =
-    (pay_period == "HOURLY" &
-       abs(normalized_salary - ((max_salary + min_salary) / 2 * 2080)) < 0.01) |
-    (pay_period == "BIWEEKLY" &
-       abs(normalized_salary - ((max_salary + min_salary) / 2 * 26)) < 0.01) |
-    (pay_period == "WEEKLY" &
-       abs(normalized_salary - ((max_salary + min_salary) / 2 * 52)) < 0.01) |
-    (pay_period == "MONTHLY" &
-       abs(normalized_salary - ((max_salary + min_salary) / 2 * 12)) < 0.01) |
-    (pay_period == "YEARLY" &
-       abs(normalized_salary - ((max_salary + min_salary) / 2)) < 0.01) |
-    max_salary == 0 | min_salary == 0 | normalized_salary == 0,
-  wyświetlenia = views >= 0,
-  zgłoszenia = applies >= 0,
-  pracownicy = employee_count >= 0,
-  obserwatorzy = follower_count >= 0
-)
-
-cf <- confront(dane, warunki)
-summary(cf)
-miss_var_summary(dane)
-
 
 dane <- dane %>%
-  replace_na(list(remote_allowed = 0))
-# zakładamy że brak informacji o tym, czy praca jest zdalna oznacza, że nie jest zdalna
-# rozpisz, że to jest raczej benefit i jak jakaś firma oferuje taką możliwość to raczej się tym chwali czy coś
+  # usunięcie zdublowanych job_id
+  distinct(job_id, .keep_all = TRUE) %>%
+  # usunięcie ogłoszeń, których pensja podana jest innej walucie niż USD
+  filter(currency == "USD" | currency == "") %>%
+  # zamiana NA na konkretne wartości
+  replace_na(list(
+                  remote_allowed = 0,
+                  sponsored = 0,
+                  liczba_benefitow = 0
+                  )
+             ) %>%
+  # zmiana pustych wartości na NA
+  replace_with_na(list(formatted_experiance_level = "")) %>%
+  # podział liczby pracowników na przedziały kategoryczne
+  mutate(wielkosc_firmy = cut(
+                              employee_count,
+                              breaks = c(0, 50, 250, 1000, 10000, Inf),
+                              labels = c("Mikro", "Małe", "Średnie", "Duże", "Bardzo duże"),
+                              include.lowest = TRUE
+                              ),
+          .after = "employee_count") %>%
+  mutate(
+        # testowanie czy wartości przyjmują liczby nieujemne
+        views = ifelse(views >= 0, views, NA),
+        applies = ifelse(applies >= 0, applies, NA),
+        employee_count = ifelse(employee_count >= 0, employee_count, NA),
+        follower_count = ifelse(follower_count >= 0, follower_count, NA),
+        # testowanie zależności logicznych między min, med i max salary
+        min_salary = ifelse(min_salary >= 0, min_salary, NA),
+        max_salary = ifelse(max_salary >= min_salary, max_salary, NA),
+        # testowanie czy ustandaryzowana pensja jest policzona prawidłowo
+        expected = case_when(
+                            pay_period == "HOURLY" ~ (max_salary + min_salary) / 2 * 2080,
+                            pay_period == "BIWEEKLY" ~ (max_salary + min_salary) / 2 * 26,
+                            pay_period == "WEEKLY" ~ (max_salary + min_salary) / 2 * 52,
+                            pay_period == "MONTHLY" ~ (max_salary + min_salary) / 2 * 12,
+                            pay_period == "YEARLY" ~ (max_salary + min_salary) / 2,
+                            TRUE ~ NA_real_
+                            ),
+        normalized_salary = ifelse(
+                                  !is.na(expected)
+                                  & normalized_salary - expected == 0,
+                                  expected,
+                                  NA_real_
+                                  ),
+        # zamiana wartości skrajnych w normalized_salary na NA
+        normalized_salary = ifelse(
+                                  normalized_salary < 15000
+                                  | normalized_salary > 1000000,
+                                  NA_real_,
+                                  normalized_salary
+                                  ),
+        # zmiana zmiennych na zmienne logiczne
+        remote_allowed = as.logical(remote_allowed),
+        sponsored = as.logical(sponsored),
+        across(starts_with(c("bf_", "sk_")), ~as.logical(.x)),
+        # zmiana NA na 0 dla zmiennych logicznych
+        across(starts_with("bf_"), ~replace_na(.x, 0)),
+        across(starts_with("sk_"), ~replace_na(.x, 0)),
+        # zmiana zmiennej na zmienną kategoryczną
+        formatted_experience_level = factor(formatted_experience_level, 
+                                            levels = c("Entry level", 
+                                                      "Associate", 
+                                                       "Mid-Senior level", 
+                                                       "Director", 
+                                                       "Executive"
+                                                       )
+                                            ),
+        ) %>%
+  # usuwanie zmiennych niepotrzebnych w dalszej części analizy
+  select(-c(
+            original_listed_time, job_posting_url,
+            application_url, application_type,
+            expiry, closed_time, listed_time,
+            posting_domain, zip_code, fips,
+            work_type, compensation_type,
+            currency, expected, min_salary,
+            med_salary, max_salary
+            )
+         )
 ```
 
 # 1. Wprowadzenie
+
+Osoba przeglądająca ogłoszenia o pracę na różnych portalach powinna być w stanie porównać oferty pracy między sobą, aby móc wybrać najbardziej atrakcyjną dla siebie oraz ocenić, czy spełnia wymagania danej firmy. 
+Tym samym powinna mieć dostęp do takich informacji jak wynagrodzenie, forma zatrudnienia, benefitach czy inne niezbędne aspekty. Niestety, ocena ta jest niekiedy utrudniona przez brak standaryzacji w ogłoszeniach o pracę, co może prowadzić do nieporozumień, mniejszej liczby aplikacji czy braku możliwości wyboru najlepszej oferty. 
+ 
+# 1.1. Cel projektu
+
+Celem projektu jest analiza pakietu warunków, jakie widnieją w ogłoszeniach o pracę. Obejmują one wynagrodzenie, pracę zdalną i benefity. Dodatkowo postanowiono porównać warunki pracy w przedsiębiorstwach różnej wielkości. 
+Analiza będzie obejmować następujące obszary:
+
+1. Brak jawności pensji - czynniki, które wpływają na wysokość pensji oraz, czy jest ono podawane w ogłoszeniu
+2. Praca zdalna - związek pomiędzy pracą zdalną a wysokością wynagrodzenia oraz liczbą aplikacji na dane stanowisko
+3. Benefity a wynagrodzenie - związek między liczbą i rodzajem benefitów a wysokością pensji
+4. Korporacja czy mniejsza firma - charakterystyczne warunki pracy dla przedsiębiorstwa różnej wielkości
+
+# 1.2. Opis danych
+
+Zbiór danych użyty w projekcie zatytułowany "LinkedIn Job Postings (2023-2024)" został udostepniony na platformie Kaggle. Zawiera on ogłoszenia o pracę z serwisu LinkedIn, głównie z rynku amerykańskiego. Zbiór obejmuje `r format(nrow(postings), big.mark = " ")` ogłoszeń o pracę. 
+
+W celu wzbogacenia analiz, oprócz głównego zbioru danych (tabela postings) w projekcie wykorzystano  dodatkowe zbiory danych, które zawierają informacje o benefitach, liczbie pracowników w firmie, branżach oraz wymaganych umiejętnościach. 
+
+
+# 1.3. Uzasadnienie biznesowe
+
+Wyniki niniejszego raportu mogą być wykorzystane przez kilka grup odbiorców.
+
+Przede wszystkim taką grupą są kandydaci, którym pozwali to na lepsze zrozumienie rynku pracy, poszukiwanych cech wśród potencjalnych pracowników oraz umozliwi łatwiejsze porówywanie ofert pracy między sobą.
+
+Rezultat projektu może być też wykorzystywany przez działy HR - pozwoli to im nie tylko na porównanie własnej oferty pracy na innych dostępnych ofert na rynku, ale również na ocenę, jak forma zatrudnienia i inne benfity wpływają na liczbę aplikacji na dane stanowisko. Tym samym pozowli to na bycie na bieżąco z trendami dotyczącymi rynku pracy. 
+
+Wreszcie wnioski dokonane w projekcie mogą być pomocne dla małych przedsiębiorstw, gdyż umożliwiłoby to wskazanie obszarów, w których mają one szansę konkurować z dużymi korporacjami, a tym samym skuteczniej przyciągać kandydatów.  
+
+
+# 1.4. Pytania badawcze i hipotezy
+
+W projekcie postawiono następujące pytania oraz hipotezy badawcze, adekwatne do analizowanych obszarów:
+
+| Obszar | Pytanie badawcze | Hipoteza badawcza |
+|--------|-----------------|------------------|
+| Wynagrodzenie | Jakie oferty w głównej mierze nie podają pensji? | 
+| Tryb pracy | Czy praca zdalna wpływa na wysokość wynagrodzenia, oferowane benefity oraz liczbę aplikacji na dane stanowisko? |
+| Benefity | Czy liczba i rodzaj benefitów wpływa na wysokość wynagrodzenia? |
+|Wielkość przedsiębiorstwa | Czym różnią warunkami pracy oferowane przez korporacje a mniejsze firmy? | 
 
