@@ -202,8 +202,9 @@ normalized_salary = ifelse(
         across(starts_with("sk_"), ~replace_na(.x, 0)),
         # zmiana zmiennej na zmienną kategoryczną
         formatted_experience_level = factor(formatted_experience_level, 
-                                            levels = c("Entry level", 
-                                                      "Associate", 
+                                            levels = c("Intership",
+                                                       "Entry level", 
+                                                       "Associate", 
                                                        "Mid-Senior level", 
                                                        "Director", 
                                                        "Executive"
