@@ -32,6 +32,9 @@ job_industries <- read.csv("job_industries.csv")
 job_skills <- read.csv("job_skills.csv")
 skills <- read.csv("skills.csv")
 
+# analiza braków danych na danych surowych
+#source("Analiza surowych danych.R")
+
 # zsumowanie liczby benefitów dla każdego ogłoszenia o pracę
 benefits_quantity <- benefits %>%
   group_by(job_id) %>%
@@ -121,7 +124,7 @@ dane <- dane %>%
                   )
              ) %>%
   # zmiana pustych wartości na NA
-  replace_with_na(list(formatted_experiance_level = "")) %>%
+  replace_with_na(list(formatted_experience_level = "",pay_period = "")) %>%
   # podział liczby pracowników na przedziały kategoryczne
   mutate(wielkosc_firmy = cut(
                               employee_count,
@@ -139,22 +142,54 @@ dane <- dane %>%
         # testowanie zależności logicznych między min, med i max salary
         min_salary = ifelse(min_salary >= 0, min_salary, NA),
         max_salary = ifelse(max_salary >= min_salary, max_salary, NA),
+        #jeśli min salary byłoby NA to max salary przypisałoby się jako NA, ale nie jest to problem, bo NA dla min i max salary są w 100% współwystępujące
         # testowanie czy ustandaryzowana pensja jest policzona prawidłowo
-        expected = case_when(
-                            pay_period == "HOURLY" ~ (max_salary + min_salary) / 2 * 2080,
-                            pay_period == "BIWEEKLY" ~ (max_salary + min_salary) / 2 * 26,
-                            pay_period == "WEEKLY" ~ (max_salary + min_salary) / 2 * 52,
-                            pay_period == "MONTHLY" ~ (max_salary + min_salary) / 2 * 12,
-                            pay_period == "YEARLY" ~ (max_salary + min_salary) / 2,
-                            TRUE ~ NA_real_
-                            ),
-        normalized_salary = ifelse(
-                                  !is.na(expected)
-                                  & normalized_salary - expected == 0,
-                                  expected,
-                                  NA_real_
-                                  ),
-        # zamiana wartości skrajnych w normalized_salary na NA
+        #UWAGA - z analizy NA wynika, że 6280 ogłoszeń nie podaje przedziału wynagrodzenia, ale ich med_salary możemy przyjąć jako normalized
+        
+       # expected = case_when(
+#                            pay_period == "HOURLY" ~ (max_salary + min_salary) / 2 * 2080,
+#                            pay_period == "BIWEEKLY" ~ (max_salary + min_salary) / 2 * 26,
+ #                           pay_period == "WEEKLY" ~ (max_salary + min_salary) / 2 * 52,
+     #                       pay_period == "MONTHLY" ~ (max_salary + min_salary) / 2 * 12,
+      #                      pay_period == "YEARLY" ~ (max_salary + min_salary) / 2,
+     #                       TRUE ~ NA_real_
+     #                       ),
+    #    normalized_salary = ifelse(
+    #                              !is.na(expected)
+     #                             & normalized_salary - expected == 0,
+      #                            expected,
+       #                           NA_real_
+        #                          ),
+       
+        #ALA
+        #Moim zdaniem powinniśmy tak - żeby nie usuwać 6280 obserwacji, które mają med salary a nie mają min i max to użyć takiego kodu (albo trochę go zmienić, bo już nie wnikałam w to tak bardzo) - w moich notatkach jest jeszcze PRÓBA I PRÓBA2, które sprawdzają czy można med przyjąć jako normalized (czyli, że jakby chcieć je obliczać to by wyszło to samo)
+        # Wyznaczenie wartości bazowej wynagrodzenia
+salary_base = case_when(
+  !is.na(min_salary) & !is.na(max_salary) ~ (min_salary + max_salary) / 2,
+  !is.na(med_salary) ~ med_salary,
+  TRUE ~ NA_real_
+),
+
+# Przeliczenie wynagrodzenia na wartość roczną
+expected = case_when(
+  pay_period == "HOURLY" ~ salary_base * 2080,
+  pay_period == "BIWEEKLY" ~ salary_base * 26,
+  pay_period == "WEEKLY" ~ salary_base * 52,
+  pay_period == "MONTHLY" ~ salary_base * 12,
+  pay_period == "YEARLY" ~ salary_base,
+  TRUE ~ NA_real_
+),
+
+# Weryfikacja normalized_salary
+normalized_salary = ifelse(
+  !is.na(expected) & dplyr::near(normalized_salary, expected),
+  expected,
+  NA_real_
+),
+        
+        
+        
+         # zamiana wartości skrajnych w normalized_salary na NA
         normalized_salary = ifelse(
                                   normalized_salary < 15000
                                   | normalized_salary > 1000000,
@@ -170,8 +205,9 @@ dane <- dane %>%
         across(starts_with("sk_"), ~replace_na(.x, 0)),
         # zmiana zmiennej na zmienną kategoryczną
         formatted_experience_level = factor(formatted_experience_level, 
-                                            levels = c("Entry level", 
-                                                      "Associate", 
+                                            levels = c("Internship",
+                                                       "Entry level", 
+                                                       "Associate", 
                                                        "Mid-Senior level", 
                                                        "Director", 
                                                        "Executive"
@@ -189,6 +225,8 @@ dane <- dane %>%
             med_salary, max_salary
             )
          )
+
+#source("Analiza braków po czyszczeniu.R")
 ```
 
 # 1. Wprowadzenie
