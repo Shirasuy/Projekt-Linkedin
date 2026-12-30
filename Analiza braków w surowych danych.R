@@ -114,26 +114,3 @@ postings %>%
         !dplyr::near(expected_range, normalized_salary)
     )
   )
-#sprawdzanie danych po przekształceniu
-names(dane)
-
-sum(is.na(dane))
-#mamy łącznie 446956 NA w danych, czyli 446956 komórek w których nie ma informacji 
-446956/(nrow(dane)*ncol(dane))*100
-#czyli troszkę ponad 5% NA
-
-miss_var_summary(dane)
-#w każdej kolumnie ile jest i ile procent to braki
-
-gg_miss_var(dane, show_pct = TRUE) # wykres odsetka NA
-#industry name3 brakuje ok 90% i name2 ok 75%- wynika ze specyfiki danych
-#applies nie ma 80%
-#normalized salary nie ma 75%
-#formatted experience level nie ma 25%
-#pozostałe kilka % lub 0% NA (szczególnie dla utowrzonych zmiennych zero jedynkowych)
-
-vis_miss(dane) 
-
-miss_case_summary(dane)
-#w każdym wierszu analogicznie
-#najwięcej mamy 15,9% NA w wwierszach, czyli w 11 kolumnach brakuje informacji dla danego job posting - oceniamy, że to mało
