@@ -249,8 +249,32 @@ Analiza będzie obejmować następujące obszary:
 
 Zbiór danych użyty w projekcie zatytułowany "LinkedIn Job Postings (2023-2024)" został udostepniony na platformie Kaggle. Zawiera on ogłoszenia o pracę z serwisu LinkedIn, głównie z rynku amerykańskiego. Zbiór obejmuje `r format(nrow(postings), big.mark = " ")` ogłoszeń o pracę. Dane mają charakter przekrojowy - każy wiersz odpowiada jednemu ogłoszeniu. 
 
-W celu wzbogacenia analiz, oprócz głównego zbioru danych (tabela postings) w projekcie wykorzystano  dodatkowe zbiory danych, które zawierają informacje o benefitach, liczbie pracowników w firmie, branżach oraz wymaganych umiejętnościach. 
+W celu wzbogacenia analiz, oprócz głównego zbioru danych (tabela postings) w projekcie wykorzystano  dodatkowe zbiory danych, które zawierają informacje o benefitach, liczbie pracowników w firmie, branżach oraz wymaganych umiejętnościach. Szczegółowy opis wszystkich zbiorów danych użytych w projekcie znajduje się w tabeli poniżej.
 
+| Plik | Zawartość |
+|---|---|
+| `postings.csv` | ogłoszenia: stanowisko, lokalizacja, wynagrodzenie, forma pracy, poziom doświadczenia, liczba wyświetleń i aplikacji |
+| `benefits.csv` | benefity przypisane do ofert, m.in. ubezpieczenie zdrowotne, plan emerytalny 401(k), płatny urlop |
+| `employee_counts.csv` | liczba pracowników i obserwujących firmę w kolejnych pomiarach |
+| `job_industries.csv`, `industries.csv` | branża, w której działa firma publikująca ofertę |
+| `job_skills.csv`, `skills.csv` | funkcja zawodowa oferty (np. sprzedaż, IT, finanse) |
+
+Do projektu postanowiono oprzeć się na następujących zmiennych:
+
+| Zmienna | Opis | Typ |
+|---|---|---|
+| `min_salary`, `max_salary`, `med_salary` | dolna i górna granica widełek lub pojedyncza kwota wynagrodzenia | ilościowa |
+| `pay_period` | okres, za który podano wynagrodzenie | jakościowa |
+| `normalized_salary` | wynagrodzenie przeliczone na wartość roczną | ilościowa |
+| `currency` | waluta wynagrodzenia | jakościowa |
+| `formatted_experience_level` | poziom stanowiska, od stażu do kadry zarządzającej | jakościowa uporządkowana |
+| `remote_allowed` | możliwość pracy zdalnej | jakościowa (binarna) |
+| `location` | lokalizacja oferty (miasto i stan) | jakościowa |
+| `industry_name` | branża firmy | jakościowa |
+| `funkcja` | funkcja zawodowa oferty | jakościowa |
+| `employee_count` | liczba pracowników firmy (najnowszy pomiar) | ilościowa |
+| `liczba_benefitow` | liczba benefitów w ofercie | ilościowa |
+| `views`, `applies` | liczba wyświetleń i aplikacji | ilościowa |
 
 ## 1.3. Uzasadnienie biznesowe
 
@@ -262,15 +286,22 @@ Rezultat projektu może być też wykorzystywany przez działy HR - pozwoli im t
 
 Wreszcie wnioski dokonane w projekcie mogą być pomocne dla małych przedsiębiorstw, gdyż umożliwiłoby to wskazanie obszarów, w których mają one szansę konkurować z dużymi korporacjami, a tym samym skuteczniej przyciągać kandydatów.  
 
+## 1.4. Uzasadnienie ekonomiczne
 
-# 1.4. Pytania badawcze i hipotezy
+## 1.5. Pytania badawcze i hipotezy
 
 W projekcie postawiono następujące pytania oraz hipotezy badawcze, adekwatne do analizowanych obszarów:
 
-| Obszar | Pytanie badawcze | Hipoteza badawcza |
-|--------|-----------------|------------------|
-| Wynagrodzenie | Jakie oferty w głównej mierze nie podają pensji? | 
-| Tryb pracy | Czy praca zdalna wpływa na wysokość wynagrodzenia, oferowane benefity oraz liczbę aplikacji na dane stanowisko? |
-| Benefity | Czy liczba i rodzaj benefitów wpływa na wysokość wynagrodzenia? |
-|Wielkość przedsiębiorstwa | Czym różnią warunkami pracy oferowane przez korporacje a mniejsze firmy? | 
+| Obszar | Pytanie badawcze | Hipoteza |
+|---|---|---|
+| Wynagrodzenie | Które oferty najczęściej nie podają pensji? | **H1:** oferty na wyższe stanowiska i w większych firmach rzadziej zawierają informację o wynagrodzeniu |
+| Forma pracy | Czy praca zdalna wiąże się z niższym wynagrodzeniem? | **H3:** przy tym samym poziomie stanowiska oferty zdalne mają niższe pensje |
+| | Czy oferty zdalne przyciągają więcej kandydatów? | **H4:** oferty zdalne mają więcej wyświetleń i aplikacji |
+| Benefity | Czy benefity zastępują część wynagrodzenia? | **H5:** większa liczba benefitów wiąże się z niższą pensją |
+| Wielkość firmy | Czym różnią się oferty korporacji i małych firm? | **H6:** korporacje oferują wyższe pensje i więcej benefitów, lecz rzadziej ujawniają wynagrodzenie |
+| | | **H7:** małe firmy częściej oferują pracę zdalną |
+
+# 2. Przygotowanie danych
+
+## 2.1. Łączenie tabel
 
