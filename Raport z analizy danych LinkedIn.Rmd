@@ -232,32 +232,33 @@ normalized_salary = ifelse(
 # 1. Wprowadzenie
 
 Osoba przeglądająca ogłoszenia o pracę na różnych portalach powinna być w stanie porównać oferty pracy między sobą, aby móc wybrać najbardziej atrakcyjną dla siebie oraz ocenić, czy spełnia wymagania danej firmy. 
-Tym samym powinna mieć dostęp do takich informacji jak wynagrodzenie, forma zatrudnienia, benefitach czy inne niezbędne aspekty. Niestety, ocena ta jest niekiedy utrudniona przez brak standaryzacji w ogłoszeniach o pracę, co może prowadzić do nieporozumień, mniejszej liczby aplikacji czy braku możliwości wyboru najlepszej oferty. 
+Tym samym powinna mieć dostęp do takich informacji jak wynagrodzenie, forma zatrudnienia, benefity czy inne niezbędne aspekty. Niestety, ocena ta jest niekiedy utrudniona przez brak standaryzacji w ogłoszeniach o pracę, co może prowadzić do nieporozumień, mniejszej liczby aplikacji czy braku możliwości wyboru najlepszej oferty. 
  
-# 1.1. Cel projektu
+## 1.1. Cel projektu
 
-Celem projektu jest analiza pakietu warunków, jakie widnieją w ogłoszeniach o pracę. Obejmują one wynagrodzenie, pracę zdalną i benefity. Dodatkowo postanowiono porównać warunki pracy w przedsiębiorstwach różnej wielkości. 
+Za cel projektu postawiono analizę warunków, jakie są przedstawiane w ogłoszeniach op race, począwszy od wynagrodzenia, trybu pracy i innych benefitów, a skończywszy na charakterystyce przedsiębiorstwa. Zwrócono uwagę również na to, czy pracodawcy rekompensują niższe wynagrodzenie korzystniejszymi warunkami pozapłacowymi.
+
 Analiza będzie obejmować następujące obszary:
 
-1. Brak jawności pensji - czynniki, które wpływają na wysokość pensji oraz, czy jest ono podawane w ogłoszeniu
-2. Praca zdalna - związek pomiędzy pracą zdalną a wysokością wynagrodzenia oraz liczbą aplikacji na dane stanowisko
-3. Benefity a wynagrodzenie - związek między liczbą i rodzajem benefitów a wysokością pensji
-4. Korporacja czy mniejsza firma - charakterystyczne warunki pracy dla przedsiębiorstwa różnej wielkości
+1. **Wynagrodzenie i jego jawność** określenie, od czego zależy wysokość pensji w ofertach, które ją podają (poziom doświadczenia, branża, wielkość firmy, forma pracy), oraz które oferty najczęściej nie zawierają informacji o wynagrodzeniu.
+2. **Forma pracy** porównanie ofert pracy zdalnej z pozostałymi, przy tym samym poziomie stanowiska - pod względem wysokości wynagrodzenia, liczby oferowanych benefitów oraz liczby aplikacji na dane stanowisko.
+3. **Benefity a wynagrodzenie** związek między liczbą i rodzajem benefitów a wysokością pensji, czyli czy benefity stanowią dodatek do pensji, czy są raczej jej zamiennikami, oraz jak różnią się benefity pomiędzy różnymi branżami.
+4. **Korporacja czy mniejsza firma** charakterystyka warunków pracy dla przedsiębiorstw różnej wielkości i sprawczenie, które firmy oferują lepsze warunki.
 
-# 1.2. Opis danych
+## 1.2. Opis danych
 
-Zbiór danych użyty w projekcie zatytułowany "LinkedIn Job Postings (2023-2024)" został udostepniony na platformie Kaggle. Zawiera on ogłoszenia o pracę z serwisu LinkedIn, głównie z rynku amerykańskiego. Zbiór obejmuje `r format(nrow(postings), big.mark = " ")` ogłoszeń o pracę. 
+Zbiór danych użyty w projekcie zatytułowany "LinkedIn Job Postings (2023-2024)" został udostepniony na platformie Kaggle. Zawiera on ogłoszenia o pracę z serwisu LinkedIn, głównie z rynku amerykańskiego. Zbiór obejmuje `r format(nrow(postings), big.mark = " ")` ogłoszeń o pracę. Dane mają charakter przekrojowy - każy wiersz odpowiada jednemu ogłoszeniu. 
 
 W celu wzbogacenia analiz, oprócz głównego zbioru danych (tabela postings) w projekcie wykorzystano  dodatkowe zbiory danych, które zawierają informacje o benefitach, liczbie pracowników w firmie, branżach oraz wymaganych umiejętnościach. 
 
 
-# 1.3. Uzasadnienie biznesowe
+## 1.3. Uzasadnienie biznesowe
 
 Wyniki niniejszego raportu mogą być wykorzystane przez kilka grup odbiorców.
 
-Przede wszystkim taką grupą są kandydaci, którym pozwali to na lepsze zrozumienie rynku pracy, poszukiwanych cech wśród potencjalnych pracowników oraz umozliwi łatwiejsze porówywanie ofert pracy między sobą.
+Przede wszystkim taką grupą są kandydaci, którym pozwali to na lepsze zrozumienie rynku pracy, poszukiwanych cech wśród potencjalnych pracowników oraz umożliwi łatwiejsze porówywanie ofert pracy między sobą.
 
-Rezultat projektu może być też wykorzystywany przez działy HR - pozwoli to im nie tylko na porównanie własnej oferty pracy na innych dostępnych ofert na rynku, ale również na ocenę, jak forma zatrudnienia i inne benfity wpływają na liczbę aplikacji na dane stanowisko. Tym samym pozowli to na bycie na bieżąco z trendami dotyczącymi rynku pracy. 
+Rezultat projektu może być też wykorzystywany przez działy HR - pozwoli im to nie tylko na porównanie własnej oferty pracy na innych dostępnych ofert na rynku, ale również na ocenę, jak forma zatrudnienia i inne benfity wpływają na liczbę aplikacji na dane stanowisko. Tym samym pozowli to na bycie na bieżąco z trendami dotyczącymi rynku pracy. 
 
 Wreszcie wnioski dokonane w projekcie mogą być pomocne dla małych przedsiębiorstw, gdyż umożliwiłoby to wskazanie obszarów, w których mają one szansę konkurować z dużymi korporacjami, a tym samym skuteczniej przyciągać kandydatów.  
 
